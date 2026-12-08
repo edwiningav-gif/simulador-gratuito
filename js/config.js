@@ -6,9 +6,8 @@ window.CONFIG = {
   // Preguntas por área en cada intento (el banco tiene 30 por área)
   preguntasPorArea: 5,
 
-  // Ritmo de la UCE: 150 preguntas en 120 minutos = 48 segundos por pregunta
-  // 40 preguntas × 48 s = 32 minutos
-  segundosPorPregunta: 48,
+  // Tiempo total de la evaluación, en minutos
+  minutosTotales: 35,
 
   // WhatsApp institucional, en formato internacional sin "+" ni espacios
   whatsapp: '593985581849',

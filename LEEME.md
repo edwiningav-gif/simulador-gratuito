@@ -1,6 +1,6 @@
 # Simulador de Admisión Universitaria — Pre Equinoccio
 
-Simulador gratuito en línea: 40 preguntas (5 por área) tomadas al azar de un banco de 240, en 32 minutos.
+Simulador gratuito en línea: 40 preguntas (5 por área) tomadas al azar de un banco de 240, en 35 minutos.
 
 ## Contenido de la carpeta
 
@@ -45,6 +45,6 @@ Puedes agregar más preguntas a cualquier banco; el simulador toma 5 al azar de 
 
 ## Ajustes rápidos en `js/config.js`
 
-- `segundosPorPregunta: 48` → ritmo de la UCE (150 preguntas en 120 minutos). Con 40 preguntas da 32 minutos.
-- `preguntasPorArea: 5` → si lo subes a 10, la evaluación tendrá 80 preguntas y 64 minutos.
+- `minutosTotales: 35` → tiempo total de la evaluación. Si cambias `preguntasPorArea`, ajusta también este valor.
+- `preguntasPorArea: 5` → si lo subes a 10, la evaluación tendrá 80 preguntas.
 - `whatsapp` → número al que llegan los mensajes de los botones del resultado.

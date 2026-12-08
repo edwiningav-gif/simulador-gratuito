@@ -7,7 +7,7 @@
   var C = window.CONFIG, B = window.BANCO || {};
   var AREAS = C.areas, AREA = {};
   AREAS.forEach(function (a) { AREA[a.id] = a; });
-  var N_AREA = C.preguntasPorArea, TOTAL = AREAS.length * N_AREA, DUR = TOTAL * C.segundosPorPregunta;
+  var N_AREA = C.preguntasPorArea, TOTAL = AREAS.length * N_AREA, DUR = C.minutosTotales * 60;
   var K_STATE = 'eq-sim-v1-estado', K_HIST = 'eq-sim-v1-historial', K_SEEN = 'eq-sim-v1-vistas', K_ALUMNO = 'eq-sim-v1-alumno';
   var LETTERS = ['A', 'B', 'C', 'D', 'E'];
   var S = null, tickId = null, warned = {}, revFilter = 'todas';
