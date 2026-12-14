@@ -360,7 +360,7 @@
         }).join('') + '</div>' +
         (mx !== mn ? '<div class="insight"><div class="good"><b>Tu fortaleza</b>' + best.join(', ') + '</div><div class="weak"><b>Para reforzar</b>' + weak.join(', ') + '</div></div>' : '') +
       '</section>' +
-      '<section class="card res-cta"><div><h3>¿Qué tan cerca estás del cupo?</h3><p>Rinde gratis nuestro simulador presencial en Calderón. Mientras tú das la prueba, tu familia recibe una charla sobre el ingreso a la universidad. Cupos limitados cada mes.</p></div>' +
+      '<section class="card res-cta"><div><h3>¿Qué tan cerca estás del cupo?</h3><p>Rinde gratis nuestro simulador presencial en Calderón. Mientras tú das la prueba, tu familia recibe una charla sobre el ingreso a la universidad. Ven con tu representante o, si no puede asistir, con su autorización firmada. Cupos limitados cada mes.</p></div>' +
         '<div class="btns"><a class="btn btn-wa" target="_blank" rel="noopener" href="' + wa + encodeURIComponent(msg1) + '">Reservar mi cupo por WhatsApp</a>' +
         '<a class="btn" target="_blank" rel="noopener" href="' + wa + encodeURIComponent(msg2) + '">Conocer los programas</a></div></section>' +
       '<div class="res-actions"><button class="btn btn-primary" id="btn-revisar" type="button">Revisar mis respuestas</button>' +
