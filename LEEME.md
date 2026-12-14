@@ -31,7 +31,7 @@ Sin este paso, cada resultado se queda solo en el navegador del estudiante.
 4. Copia la **URL de la aplicación web** y pégala en `js/config.js`, en la línea `endpoint: ''`, entre las comillas.
 5. Sube de nuevo `js/config.js` al repositorio.
 
-Cada evaluación terminada agrega una fila con fecha, datos del estudiante, aciertos totales y aciertos por área. La hoja contiene cédulas de menores de edad: mantenla privada.
+Cada evaluación terminada agrega una fila con fecha, datos del estudiante, aciertos totales y aciertos por área. La hoja contiene nombres de menores de edad: mantenla privada. El simulador ya no pide la cédula; el colegio es opcional.
 
 ## Cambiar o agregar preguntas
 

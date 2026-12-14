@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de Admisión Universitaria · Pre Equinoccio</title>
-<meta name="claude:search" content="Simulador en línea de la prueba de admisión universitaria del Preuniversitario Equinoccio. El estudiante se registra con nombre, cédula y colegio y responde 40 preguntas de 8 áreas con temporizador de 35 minutos y mapa de preguntas, como en una plataforma de examen. Al final ve su resultado por área y la explicación de cada respuesta. Diseño azul marino y dorado con la mascota Matty.">
+<meta name="claude:search" content="Simulador en línea de la prueba de admisión universitaria del Preuniversitario Equinoccio. El estudiante se registra con su nombre (y, si quiere, su colegio) y responde 40 preguntas de 8 áreas con temporizador de 35 minutos y mapa de preguntas, como en una plataforma de examen. Al final ve su resultado por área y la explicación de cada respuesta. Diseño azul marino y dorado con la mascota Matty.">
 
 <meta name="description" content="Simulador gratuito de la prueba de admisión universitaria: 40 preguntas de razonamientos y conocimientos en 35 minutos, con resultados por área. Preuniversitario Equinoccio, Calderón, Quito.">
 <meta name="theme-color" content="#0B1F4B">
@@ -59,13 +59,8 @@
             <small class="err" id="e-nombre"></small>
           </label>
           <label class="field">
-            <span>Número de cédula</span>
-            <input id="f-cedula" name="cedula" type="text" inputmode="numeric" maxlength="10" required placeholder="10 dígitos" autocomplete="off">
-            <small class="err" id="e-cedula"></small>
-          </label>
-          <label class="field">
-            <span>Colegio o unidad educativa</span>
-            <input id="f-colegio" name="colegio" type="text" maxlength="100" required placeholder="Ej.: U. E. Calderón">
+            <span>Colegio o unidad educativa <i class="opc">(opcional)</i></span>
+            <input id="f-colegio" name="colegio" type="text" maxlength="100" placeholder="Ej.: U. E. Calderón">
             <small class="err" id="e-colegio"></small>
           </label>
           <label class="check">

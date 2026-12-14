@@ -96,7 +96,6 @@
     document.querySelector('.hero-copy .lead').textContent = 'Sin reloj. Al elegir una respuesta ves al instante si acertaste y la explicación del ejercicio.';
     var f = document.querySelectorAll('.facts li b'); if (f[2]) { f[2].textContent = '∞'; f[2].nextElementSibling.textContent = 'sin reloj'; }
     var bub = document.querySelector('.matty-say .bubble'); if (bub) bub.innerHTML = '<b>¡Hola! Soy Matty.</b> Aquí no hay apuro: si te equivocas, te explico por qué. Así aprendes.';
-    ['cedula', 'colegio'].forEach(function (id) { var inp = $('f-' + id); if (inp) { inp.required = false; var l = inp.closest('.field'); if (l) l.classList.add('hidden'); } });
     $('timer').setAttribute('aria-label', 'Aciertos');
     $('timer').innerHTML = '<span class="rep-ico" aria-hidden="true">✓</span><span id="t-txt">0</span>';
     $('timer').classList.add('rep');
@@ -109,7 +108,7 @@
       return '<div class="area-pill"><i style="background:' + a.color + '"></i>' + esc(a.nombre) + '</div>';
     }).join('');
     var al = load(K_ALUMNO, null);
-    if (al) { $('f-nombre').value = al.nombre || ''; $('f-cedula').value = al.cedula || ''; $('f-colegio').value = al.colegio || ''; }
+    if (al) { $('f-nombre').value = al.nombre || ''; $('f-colegio').value = al.colegio || ''; }
 
     var st = load(K_STATE, null), box = $('resume-box');
     box.classList.add('hidden');
@@ -147,18 +146,15 @@
   function onRegistro(ev) {
     ev.preventDefault();
     var nombre = $('f-nombre').value.trim().replace(/\s+/g, ' ');
-    var cedula = $('f-cedula').value.replace(/\D/g, '');
+    var cedula = '';
     var colegio = $('f-colegio').value.trim().replace(/\s+/g, ' ');
     var ok = true;
     if (nombre.split(' ').length < 2 || nombre.length < 5) { setErr('nombre', 'Escribe al menos un nombre y un apellido.'); ok = false; } else setErr('nombre');
-    if (REPASO) { cedula = ''; colegio = ''; }
-    else if (!cedulaValida(cedula)) { setErr('cedula', 'La cédula no es válida. Revisa los 10 dígitos.'); ok = false; } else setErr('cedula');
-    if (!REPASO && colegio.length < 3) { setErr('colegio', 'Escribe el nombre de tu colegio.'); ok = false; } else setErr('colegio');
+    setErr('colegio');
     if (!$('f-acepto').checked) { setErr('acepto', 'Debes aceptar para continuar.'); ok = false; } else setErr('acepto');
     if (!ok) return;
-    var prev = load(K_ALUMNO, {}) || {};
-    var alumno = { nombre: nombre, cedula: cedula || (REPASO ? '' : prev.cedula || ''), colegio: colegio };
-    if (REPASO) save(K_ALUMNO, { nombre: nombre, cedula: prev.cedula || '', colegio: prev.colegio || '' }); else save(K_ALUMNO, alumno);
+    var alumno = { nombre: nombre, cedula: cedula, colegio: colegio };
+    save(K_ALUMNO, alumno);
     var reglas = REPASO ? '<ul>' +
       '<li><b>' + TOTAL + ' preguntas</b> de 8 áreas, sin límite de tiempo.</li>' +
       '<li>Al elegir una opción ves <b>al instante</b> si acertaste y la explicación.</li>' +
@@ -184,9 +180,9 @@
   function aciertos() { return S.items.filter(function (x) { return x.sel === 0; }).length; }
   function startExam() {
     $('st-nombre').textContent = S.alumno.nombre;
-    $('st-cedula').textContent = REPASO ? 'Modo repaso' : 'C.I. ' + S.alumno.cedula;
-    $('st-colegio').textContent = S.alumno.colegio;
-    if (REPASO) { Array.prototype.forEach.call(document.querySelectorAll('.student-strip .dotsep.hide-sm'), function (e) { e.classList.add('hidden'); }); }
+    $('st-cedula').textContent = REPASO ? 'Modo repaso' : 'Modo prueba';
+    $('st-colegio').textContent = S.alumno.colegio || '';
+    if (!S.alumno.colegio) { Array.prototype.forEach.call(document.querySelectorAll('.student-strip .dotsep.hide-sm'), function (e) { e.classList.add('hidden'); }); }
     $('c-total').textContent = TOTAL;
     buildMap();
     show('s-examen');
@@ -412,7 +408,6 @@
   // ================= EVENTOS =================
   function bind() {
     $('form-registro').addEventListener('submit', onRegistro);
-    $('f-cedula').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
     $('btn-prev').addEventListener('click', function () { go(S.idx - 1); });
     $('btn-next').addEventListener('click', function () { if (S.idx === TOTAL - 1) askFinish(); else go(S.idx + 1); });
     $('btn-flag').addEventListener('click', function () { var it = S.items[S.idx]; it.flag = !it.flag; persist(); renderQ(); });
