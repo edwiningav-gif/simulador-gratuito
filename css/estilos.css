@@ -345,3 +345,33 @@ table.mat td { padding: 4px 14px; font-size: 19px; text-align: center; }
   .bar-track span.on { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .res-cta { border-width: 1px; }
 }
+
+/* ——— Modo repaso ——— */
+.modo-sw { display: inline-flex; background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 4px; margin-bottom: 16px; gap: 4px; }
+.modo-sw a { padding: 8px 16px; border-radius: 999px; font-family: var(--f-head); font-weight: 700; font-size: 14px; color: var(--navy); text-decoration: none; }
+.modo-sw a.on { background: var(--navy); color: #fff; }
+.modo-sw a:not(.on):hover { background: var(--navy-soft); }
+.timer.rep { background: var(--ok-soft); color: var(--ok); }
+.timer.rep .rep-ico { font-size: 20px; line-height: 1; }
+.opt.rep { cursor: default; }
+.opt.rep.correct { border-color: var(--ok); background: var(--ok-soft); }
+.opt.rep.correct .letter { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.rep.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt.rep.wrong .letter { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.rep.dim { opacity: .55; }
+.opt.rep .tag { margin-left: auto; font-weight: 700; font-size: 13px; white-space: nowrap; padding-left: 8px; }
+.opt.rep.correct .tag { color: var(--ok); }
+.opt.rep.wrong .tag { color: var(--bad); }
+.fb { margin-top: 16px; border-radius: 12px; padding: 14px 16px; border-left: 5px solid; animation: fbIn .35s ease-out; }
+.fb b { font-family: var(--f-head); font-size: 18px; }
+.fb p { margin: 6px 0 0; font-size: 16px; color: var(--ink); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.fb.ok b { color: var(--ok); }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.bad b { color: var(--bad); }
+@keyframes fbIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.mapa button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.mapa button.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+.rep-badge { display: inline-block; background: var(--ok-soft); color: var(--ok); font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .fb { animation: none; } }
+.lg.lg-ok { background: var(--ok); border-color: var(--ok); } .lg.lg-bad { background: var(--bad); border-color: var(--bad); }

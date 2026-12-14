@@ -48,3 +48,9 @@ Puedes agregar más preguntas a cualquier banco; el simulador toma 5 al azar de 
 - `minutosTotales: 35` → tiempo total de la evaluación. Si cambias `preguntasPorArea`, ajusta también este valor.
 - `preguntasPorArea: 5` → si lo subes a 10, la evaluación tendrá 80 preguntas.
 - `whatsapp` → número al que llegan los mensajes de los botones del resultado.
+
+## Modos del simulador
+
+- **Modo prueba** (dirección normal): 35 minutos, sin ver respuestas hasta el final.
+- **Modo repaso**: agrega `?modo=repaso` al final de la dirección
+  (`https://edwiningav-gif.github.io/simulador-gratuito/?modo=repaso`). Sin reloj; al elegir una opción se muestra al instante si es correcta y la explicación. Solo pide el nombre y no envía resultados.

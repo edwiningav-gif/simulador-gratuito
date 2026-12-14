@@ -8,7 +8,9 @@
   var AREAS = C.areas, AREA = {};
   AREAS.forEach(function (a) { AREA[a.id] = a; });
   var N_AREA = C.preguntasPorArea, TOTAL = AREAS.length * N_AREA, DUR = C.minutosTotales * 60;
-  var K_STATE = 'eq-sim-v1-estado', K_HIST = 'eq-sim-v1-historial', K_SEEN = 'eq-sim-v1-vistas', K_ALUMNO = 'eq-sim-v1-alumno';
+  // Modo: ?modo=repaso → retroalimentación al instante y sin reloj. Sin parámetro → modo prueba.
+  var REPASO = /[?&]modo=repaso\b/.test(location.search), SUF = REPASO ? '-repaso' : '';
+  var K_STATE = 'eq-sim-v1-estado' + SUF, K_HIST = 'eq-sim-v1-historial' + SUF, K_SEEN = 'eq-sim-v1-vistas', K_ALUMNO = 'eq-sim-v1-alumno';
   var LETTERS = ['A', 'B', 'C', 'D', 'E'];
   var S = null, tickId = null, warned = {}, revFilter = 'todas';
 
@@ -81,6 +83,27 @@
   }
 
   // ================= INICIO =================
+  function prepararModo() {
+    var otro = REPASO ? location.pathname : location.pathname + '?modo=repaso';
+    var sw = '<div class="modo-sw" role="group" aria-label="Modo del simulador">' +
+      '<a href="' + location.pathname + '"' + (REPASO ? '' : ' class="on" aria-current="page"') + '>Modo prueba</a>' +
+      '<a href="' + location.pathname + '?modo=repaso"' + (REPASO ? ' class="on" aria-current="page"' : '') + '>Modo repaso</a></div>';
+    document.querySelector('.hero-copy').insertAdjacentHTML('afterbegin', sw);
+    if (!REPASO) return;
+    document.title = 'Modo repaso · ' + document.title;
+    document.querySelector('.hero-copy .eyebrow').textContent = 'Gratuito · Modo repaso';
+    document.querySelector('.hero-copy h1').textContent = 'Practica y aprende de cada pregunta';
+    document.querySelector('.hero-copy .lead').textContent = 'Sin reloj. Al elegir una respuesta ves al instante si acertaste y la explicación del ejercicio.';
+    var f = document.querySelectorAll('.facts li b'); if (f[2]) { f[2].textContent = '∞'; f[2].nextElementSibling.textContent = 'sin reloj'; }
+    var bub = document.querySelector('.matty-say .bubble'); if (bub) bub.innerHTML = '<b>¡Hola! Soy Matty.</b> Aquí no hay apuro: si te equivocas, te explico por qué. Así aprendes.';
+    ['cedula', 'colegio'].forEach(function (id) { var inp = $('f-' + id); if (inp) { inp.required = false; var l = inp.closest('.field'); if (l) l.classList.add('hidden'); } });
+    $('timer').setAttribute('aria-label', 'Aciertos');
+    $('timer').innerHTML = '<span class="rep-ico" aria-hidden="true">✓</span><span id="t-txt">0</span>';
+    $('timer').classList.add('rep');
+    var lg = document.querySelector('#panel .legend');
+    if (lg) lg.innerHTML = '<span><i class="lg lg-ok"></i>Correcta</span><span><i class="lg lg-bad"></i>Incorrecta</span><span><i class="lg lg-empty"></i>Sin responder</span><span><i class="lg lg-flag"></i>Marcada</span>';
+  }
+
   function renderInicio() {
     $('areas-list').innerHTML = AREAS.map(function (a) {
       return '<div class="area-pill"><i style="background:' + a.color + '"></i>' + esc(a.nombre) + '</div>';
@@ -92,9 +115,10 @@
     box.classList.add('hidden');
     if (st && !st.done) {
       var rem = (st.endAt - Date.now()) / 1000;
-      if (rem <= 0) { S = st; finish(true, true); return; }
+      if (rem <= 0 && !REPASO) { S = st; finish(true, true); return; }
       var resp = st.items.filter(function (x) { return x.sel !== null; }).length;
-      box.innerHTML = '<b>Tienes una evaluación en curso.</b><br>' + esc(st.alumno.nombre) + ' · ' + resp + ' de ' + TOTAL + ' respondidas · quedan ' + mmss(rem) + '. El tiempo siguió corriendo.' +
+      box.innerHTML = (REPASO ? '<b>Tienes un repaso en curso.</b><br>' + esc(st.alumno.nombre) + ' · ' + resp + ' de ' + TOTAL + ' respondidas.' :
+        '<b>Tienes una evaluación en curso.</b><br>' + esc(st.alumno.nombre) + ' · ' + resp + ' de ' + TOTAL + ' respondidas · quedan ' + mmss(rem) + '. El tiempo siguió corriendo.') +
         '<div class="row"><button class="btn btn-primary" id="btn-continuar" type="button">Continuar evaluación</button><button class="btn" id="btn-descartar" type="button">Descartar</button></div>';
       box.classList.remove('hidden');
       $('btn-continuar').onclick = function () { S = st; startExam(); };
@@ -127,19 +151,26 @@
     var colegio = $('f-colegio').value.trim().replace(/\s+/g, ' ');
     var ok = true;
     if (nombre.split(' ').length < 2 || nombre.length < 5) { setErr('nombre', 'Escribe al menos un nombre y un apellido.'); ok = false; } else setErr('nombre');
-    if (!cedulaValida(cedula)) { setErr('cedula', 'La cédula no es válida. Revisa los 10 dígitos.'); ok = false; } else setErr('cedula');
-    if (colegio.length < 3) { setErr('colegio', 'Escribe el nombre de tu colegio.'); ok = false; } else setErr('colegio');
+    if (REPASO) { cedula = ''; colegio = ''; }
+    else if (!cedulaValida(cedula)) { setErr('cedula', 'La cédula no es válida. Revisa los 10 dígitos.'); ok = false; } else setErr('cedula');
+    if (!REPASO && colegio.length < 3) { setErr('colegio', 'Escribe el nombre de tu colegio.'); ok = false; } else setErr('colegio');
     if (!$('f-acepto').checked) { setErr('acepto', 'Debes aceptar para continuar.'); ok = false; } else setErr('acepto');
     if (!ok) return;
-    var alumno = { nombre: nombre, cedula: cedula, colegio: colegio };
-    save(K_ALUMNO, alumno);
-    dialog('Antes de empezar', '<ul>' +
+    var prev = load(K_ALUMNO, {}) || {};
+    var alumno = { nombre: nombre, cedula: cedula || (REPASO ? '' : prev.cedula || ''), colegio: colegio };
+    if (REPASO) save(K_ALUMNO, { nombre: nombre, cedula: prev.cedula || '', colegio: prev.colegio || '' }); else save(K_ALUMNO, alumno);
+    var reglas = REPASO ? '<ul>' +
+      '<li><b>' + TOTAL + ' preguntas</b> de 8 áreas, sin límite de tiempo.</li>' +
+      '<li>Al elegir una opción ves <b>al instante</b> si acertaste y la explicación.</li>' +
+      '<li>La primera respuesta que elijas es la que cuenta: piensa antes de tocar.</li>' +
+      '<li>Puedes salir y volver: tu avance se guarda en este dispositivo.</li></ul>' : null;
+    dialog(REPASO ? 'Modo repaso' : 'Antes de empezar', reglas || ('<ul>' +
       '<li><b>' + TOTAL + ' preguntas</b> de 8 áreas, en este orden: ' + AREAS.map(function (a) { return a.corto; }).join(', ') + '.</li>' +
       '<li>Tienes <b>' + Math.round(DUR / 60) + ' minutos</b>. El tiempo empieza al pulsar «Comenzar» y no se detiene.</li>' +
       '<li>Puedes cambiar tus respuestas, saltar preguntas y <b>marcarlas</b> para revisarlas después.</li>' +
       '<li>Cada acierto vale 1 punto. Los errores no restan: responde todo.</li>' +
       '<li>Si el tiempo se acaba, la evaluación se entrega sola.</li></ul>' +
-      '<p>Busca un lugar tranquilo y evita salir de esta página.</p>', [
+      '<p>Busca un lugar tranquilo y evita salir de esta página.</p>'), [
       { label: 'Volver' },
       { label: 'Comenzar ahora', cls: 'btn-primary', fn: function () {
         var now = Date.now();
@@ -150,10 +181,12 @@
   }
 
   // ================= EXAMEN =================
+  function aciertos() { return S.items.filter(function (x) { return x.sel === 0; }).length; }
   function startExam() {
     $('st-nombre').textContent = S.alumno.nombre;
-    $('st-cedula').textContent = 'C.I. ' + S.alumno.cedula;
+    $('st-cedula').textContent = REPASO ? 'Modo repaso' : 'C.I. ' + S.alumno.cedula;
     $('st-colegio').textContent = S.alumno.colegio;
+    if (REPASO) { Array.prototype.forEach.call(document.querySelectorAll('.student-strip .dotsep.hide-sm'), function (e) { e.classList.add('hidden'); }); }
     $('c-total').textContent = TOTAL;
     buildMap();
     show('s-examen');
@@ -163,6 +196,7 @@
 
   function tick() {
     if (!S || S.done) return;
+    if (REPASO) { $('t-txt').textContent = aciertos(); return; }
     var rem = (S.endAt - Date.now()) / 1000;
     $('t-txt').textContent = mmss(Math.ceil(rem));
     var t = $('timer');
@@ -186,10 +220,15 @@
       '<ul class="opts' + (figOpts ? ' opts-fig' : '') + '" role="radiogroup">' +
       it.ord.map(function (oi, k) {
         var on = it.sel === oi;
+        if (REPASO && it.sel !== null) {
+          var cls = oi === 0 ? ' correct' : (on ? ' wrong' : ' dim'), tag = oi === 0 ? (on ? '✓ Tu respuesta' : '✓ Correcta') : (on ? '✗ Tu respuesta' : '');
+          return '<li><div class="opt rep' + cls + '"><span class="letter">' + LETTERS[k] + '</span><span class="otext">' + fmt(q.o[oi]) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div></li>';
+        }
         return '<li><button class="opt' + (on ? ' sel' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-oi="' + oi + '">' +
           '<span class="letter">' + LETTERS[k] + '</span><span class="otext">' + fmt(q.o[oi]) + '</span></button></li>';
       }).join('') + '</ul>' +
-      (it.sel !== null ? '<div class="q-tools"><button class="linkbtn" id="btn-borrar" type="button">Borrar mi respuesta</button></div>' : '');
+      (REPASO && it.sel !== null ? '<div class="fb ' + (it.sel === 0 ? 'ok' : 'bad') + '" role="status" id="fb"><b>' + (it.sel === 0 ? '¡Correcto!' : 'Incorrecto') + '</b><p>' + fmt(q.e) + '</p></div>' :
+       (it.sel !== null && !REPASO ? '<div class="q-tools"><button class="linkbtn" id="btn-borrar" type="button">Borrar mi respuesta</button></div>' : ''));
     $('qcard').innerHTML = h;
     Array.prototype.forEach.call($('qcard').querySelectorAll('.opt'), function (b) {
       b.addEventListener('click', function () { choose(parseInt(b.getAttribute('data-oi'), 10)); });
@@ -206,7 +245,12 @@
 
   function choose(oi) {
     var it = S.items[S.idx];
+    if (REPASO && it.sel !== null) return; // en repaso la primera respuesta queda fija
     it.sel = oi; persist(); renderQ();
+    if (REPASO) {
+      tick();
+      var fb = $('fb'); if (fb && fb.getBoundingClientRect().bottom > window.innerHeight) fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
   function go(i) { if (i < 0 || i >= TOTAL) return; S.idx = i; persist(); renderQ(); closePanel(); var top = $('qcard').getBoundingClientRect().top + window.scrollY - 110; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top)); }
 
@@ -225,7 +269,8 @@
     var resp = 0;
     Array.prototype.forEach.call($('mapa').querySelectorAll('button'), function (b) {
       var i = parseInt(b.getAttribute('data-i'), 10), it = S.items[i];
-      b.classList.toggle('ans', it.sel !== null);
+      b.classList.toggle('ans', it.sel !== null && !REPASO);
+      if (REPASO) { b.classList.toggle('ok', it.sel === 0); b.classList.toggle('bad', it.sel !== null && it.sel !== 0); }
       b.classList.toggle('flag', it.flag);
       b.classList.toggle('cur', i === S.idx);
       if (it.sel !== null) resp++;
@@ -242,8 +287,9 @@
     S.items.forEach(function (it, i) { if (it.sel === null) sin.push(i + 1); if (it.flag) marc.push(i + 1); });
     var body = '<div class="dlg-stats"><div><b>' + (TOTAL - sin.length) + '</b><span>respondidas</span></div><div><b>' + sin.length + '</b><span>sin responder</span></div><div><b>' + marc.length + '</b><span>marcadas</span></div></div>' +
       (sin.length ? '<p>Sin responder: ' + sin.join(', ') + '. Los errores no restan puntos: conviene responder todo.</p>' : '<p>Respondiste todas las preguntas.</p>') +
-      '<p>Quedan <b>' + mmss((S.endAt - Date.now()) / 1000) + '</b>. Una vez que finalices no podrás cambiar tus respuestas.</p>';
-    dialog('¿Finalizar la evaluación?', body, [
+      (REPASO ? '<p>Llevas <b>' + aciertos() + '</b> aciertos. Al finalizar verás tu resultado por área.</p>' :
+      '<p>Quedan <b>' + mmss((S.endAt - Date.now()) / 1000) + '</b>. Una vez que finalices no podrás cambiar tus respuestas.</p>');
+    dialog(REPASO ? '¿Terminar el repaso?' : '¿Finalizar la evaluación?', body, [
       { label: sin.length ? 'Ir a la primera sin responder' : 'Seguir revisando', fn: function () { if (sin.length) go(sin[0] - 1); } },
       { label: 'Finalizar', cls: 'btn-primary', fn: function () { finish(false); } }]);
   }
@@ -261,7 +307,7 @@
       respondidas: S.items.filter(function (x) { return x.sel !== null; }).length };
     persist();
     var hist = load(K_HIST, []); hist.push({ fecha: now, total: total }); save(K_HIST, hist.slice(-20));
-    enviar();
+    if (!REPASO) enviar();
     renderResultado();
     show('s-resultado');
     if (porTiempo && !silencioso) dialog('Se acabó el tiempo', '<p>Tu evaluación se entregó automáticamente con las respuestas que alcanzaste a marcar.</p>', [{ label: 'Ver resultado', cls: 'btn-primary' }]);
@@ -293,17 +339,17 @@
     var weak = AREAS.filter(function (x) { return r.porArea[x.id] === mn; }).map(function (x) { return x.nombre; });
     var circ = 2 * Math.PI * 42, dash = circ * r.total / TOTAL;
     var wa = 'https://wa.me/' + C.whatsapp + '?text=';
-    var msg1 = 'Hola Pre Equinoccio, soy ' + a.nombre + ' del colegio ' + a.colegio + '. Rendí el simulador en línea y obtuve ' + r.total + '/' + TOTAL + '. Quiero reservar un cupo para el simulador diagnóstico presencial.';
+    var msg1 = 'Hola Pre Equinoccio, soy ' + a.nombre + (a.colegio ? ' del colegio ' + a.colegio : '') + '. Rendí el simulador en línea y obtuve ' + r.total + '/' + TOTAL + '. Quiero reservar un cupo para el simulador diagnóstico presencial.';
     var msg2 = 'Hola Pre Equinoccio, soy ' + a.nombre + '. Rendí el simulador en línea (' + r.total + '/' + TOTAL + ') y quiero información sobre los programas de preparación.';
 
     $('resultado').innerHTML = '<div class="res">' +
-      '<div class="print-only"><h2>Resultado del simulador de admisión</h2><p>' + esc(a.nombre) + ' · C.I. ' + esc(a.cedula) + ' · ' + esc(a.colegio) + ' · ' + esc(fecha(S.finAt)) + '</p></div>' +
+      '<div class="print-only"><h2>Resultado del simulador de admisión' + (REPASO ? ' (modo repaso)' : '') + '</h2><p>' + esc(a.nombre) + (a.cedula ? ' · C.I. ' + esc(a.cedula) : '') + (a.colegio ? ' · ' + esc(a.colegio) : '') + ' · ' + esc(fecha(S.finAt)) + '</p></div>' +
       '<div class="res-top">' +
         '<section class="card res-score">' +
           '<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#E6EAF4" stroke-width="10"/>' +
           '<circle cx="50" cy="50" r="42" fill="none" stroke="#C8962E" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + circ.toFixed(1) + '"/></svg>' +
           '<div class="t"><div><b>' + r.total + '</b><small>de ' + TOTAL + ' aciertos</small></div></div></div>' +
-          '<div><h2>' + r.pct + ' % de aciertos</h2><p class="who">' + esc(a.nombre) + ' · ' + esc(a.colegio) + '</p>' +
+          '<div>' + (REPASO ? '<span class="rep-badge">Modo repaso</span>' : '') + '<h2>' + r.pct + ' % de aciertos</h2><p class="who">' + esc(a.nombre) + (a.colegio ? ' · ' + esc(a.colegio) : '') + '</p>' +
           '<div class="res-kpis"><span class="kpi">Tiempo: <b>' + humanTime(r.seg) + '</b></span><span class="kpi">Respondidas: <b>' + r.respondidas + '/' + TOTAL + '</b></span>' +
           (S.porTiempo ? '<span class="kpi">Entregada <b>por tiempo</b></span>' : '') +
           (S.salidas ? '<span class="kpi">Salidas de la página: <b>' + S.salidas + '</b></span>' : '') + '</div></div>' +
@@ -323,7 +369,8 @@
         '<a class="btn" target="_blank" rel="noopener" href="' + wa + encodeURIComponent(msg2) + '">Conocer los programas</a></div></section>' +
       '<div class="res-actions"><button class="btn btn-primary" id="btn-revisar" type="button">Revisar mis respuestas</button>' +
         '<button class="btn" id="btn-imprimir" type="button">Descargar o imprimir resultado</button>' +
-        '<button class="btn" id="btn-nuevo" type="button">Nuevo intento</button></div>' +
+        '<button class="btn" id="btn-nuevo" type="button">Nuevo intento</button>' +
+        '<a class="btn" href="' + location.pathname + (REPASO ? '' : '?modo=repaso') + '">' + (REPASO ? 'Pasar al modo prueba' : 'Practicar en modo repaso') + '</a></div>' +
       '<p class="res-note">Este simulador es una herramienta de práctica del Preuniversitario Equinoccio. No es la prueba oficial de ninguna universidad y su resultado no predice el puntaje del examen real.</p>' +
     '</div>';
     $('btn-revisar').onclick = function () { revFilter = 'todas'; renderRevision(); show('s-revision'); };
@@ -387,7 +434,7 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!S || S.done || $('s-examen').classList.contains('hidden')) return;
+      if (REPASO || !S || S.done || $('s-examen').classList.contains('hidden')) return;
       if (document.hidden) { S.salidas = (S.salidas || 0) + 1; persist(); }
       else {
         tick();
@@ -395,7 +442,7 @@
       }
     });
     window.addEventListener('beforeunload', function (e) {
-      if (S && !S.done && !$('s-examen').classList.contains('hidden')) { persist(); e.preventDefault(); e.returnValue = ''; }
+      if (!REPASO && S && !S.done && !$('s-examen').classList.contains('hidden')) { persist(); e.preventDefault(); e.returnValue = ''; }
     });
   }
 
@@ -405,6 +452,7 @@
     if (faltan.length) { document.body.insertAdjacentHTML('afterbegin', '<p style="background:#fde8e6;padding:12px;margin:0">Faltan preguntas en: ' + faltan.map(function (a) { return a.nombre; }).join(', ') + '</p>'); }
   }
   check();
+  prepararModo();
   bind();
   renderInicio();
 })();
